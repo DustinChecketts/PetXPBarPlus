@@ -14,6 +14,9 @@ local DEFAULTS = {
     alwaysShowXPBar = false,
     alwaysShowPetLevel = false,
     locked = false,
+    barWidth = 46,
+    barHeight = 8,
+    borderThickness = 1,
 }
 Addon.DEFAULTS = DEFAULTS
 
@@ -40,6 +43,8 @@ local controls = {}
 local colorRadios = {}
 local customLabel
 local precisionRadios = {}
+local sliders = {}
+local refreshingSliders = false
 
 local function ColorToHex(color)
     local r = math.floor((color.r or 0) * 255 + 0.5)
@@ -53,6 +58,9 @@ local function SameColor(a, b)
 end
 
 local function Apply()
+    if Addon.ApplyBarSize then
+        Addon.ApplyBarSize()
+    end
     if Addon.ApplyDisplayOptions then
         Addon.ApplyDisplayOptions()
     end
@@ -68,6 +76,11 @@ local function Apply()
 end
 
 local function RefreshControls()
+    refreshingSliders = true
+    for key, slider in pairs(sliders) do
+        slider:SetValue(tonumber(Addon.db[key]) or DEFAULTS[key])
+    end
+    refreshingSliders = false
     for key, check in pairs(controls) do
         check:SetChecked(Addon.db[key])
     end
@@ -284,6 +297,31 @@ end
 
 MakePrecisionRadio(0, "Whole percent (67%)", -300)
 MakePrecisionRadio(1, "1 decimal (67.4%)", -330)
+
+local function MakeSizeSlider(key, label, minimum, maximum, y)
+    local slider = CreateFrame("Slider", nil, panel, "OptionsSliderTemplate")
+    slider:SetPoint("TOPLEFT", 250, y)
+    slider:SetSize(170, 16)
+    slider:SetMinMaxValues(minimum, maximum)
+    slider:SetValueStep(1)
+    slider:SetObeyStepOnDrag(true)
+    local caption = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    caption:SetPoint("BOTTOMLEFT", slider, "TOPLEFT", 0, 1)
+    slider:SetScript("OnValueChanged", function(_, value)
+        value = math.floor(value + 0.5)
+        caption:SetText(label .. ": " .. value)
+        if not refreshingSliders and Addon.db then
+            Addon.db[key] = value
+            Addon.ApplyBarSize()
+        end
+    end)
+    sliders[key] = slider
+    caption:SetText(label .. ": " .. DEFAULTS[key])
+end
+
+MakeSizeSlider("barWidth", "Bar width", 30, 300, -380)
+MakeSizeSlider("barHeight", "Bar height", 4, 32, -423)
+MakeSizeSlider("borderThickness", "Border thickness", 0, 5, -466)
 
 MakeButton("Defaults", 16, -470, 96, ResetDefaults)
 
