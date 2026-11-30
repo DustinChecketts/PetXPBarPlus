@@ -3,7 +3,7 @@ name: StormCore validation
 on:
   push:
     branches:
-      - stormcore-validation-pilot
+      - 'fix/**'
       - main
   pull_request:
   workflow_dispatch:
