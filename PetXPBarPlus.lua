@@ -53,26 +53,35 @@ end
 local f = CreateFrame("Frame", "PetXPBarPlusFrame", UIParent)
 f:SetSize(50, 10)
 f:SetMovable(true)
+f:SetClampedToScreen(true)
+f:SetFrameStrata("MEDIUM")
+f:SetUserPlaced(false)
 f:EnableMouse(true)
 f:RegisterForDrag("LeftButton")
 f:SetScript("OnDragStart", function(self)
     if not self.isLocked then
         self.isDragging = true
         self:StartMoving()
+        self:SetUserPlaced(false)
     end
 end)
-f:SetScript("OnDragStop", function(self)
+local function FinishDrag(self)
+    if not self.isDragging then
+        return
+    end
     self:StopMovingOrSizing()
+    self:SetUserPlaced(false)
     if Addon.SavePosition then
         Addon.SavePosition()
     end
     self.isDragging = false
-end)
+end
+f:SetScript("OnDragStop", FinishDrag)
+f:SetScript("OnHide", FinishDrag)
 f:Hide()
 f.isLocked = false
 
 local xpTicker
-local layerSyncTicker
 local lastXP
 local lastNextXP
 local lastPetLevel
@@ -81,106 +90,67 @@ local function GetNativePetFrame()
     return _G.PetFrame
 end
 
-local function StopLayerSync()
-    if layerSyncTicker then
-        layerSyncTicker:Cancel()
-        layerSyncTicker = nil
-    end
-end
-
-local function SyncToPetFrameLayer()
-    local petFrame = GetNativePetFrame()
-    if not petFrame then
-        return false
-    end
-
-    if f:GetParent() ~= petFrame then
-        f:SetParent(petFrame)
-    end
-
-    f:SetFrameStrata(petFrame:GetFrameStrata() or "MEDIUM")
-    f:SetFrameLevel((petFrame:GetFrameLevel() or 1) + 5)
-    return true
-end
-
-local function AnchorToPetFrame(forceDefault)
-    local petFrame = GetNativePetFrame()
-    if not petFrame then
-        return false
-    end
-
-    if f.isDragging then
-        return true
-    end
-
-    SyncToPetFrameLayer()
-    f:ClearAllPoints()
-
-    local position = Addon.db and Addon.db.position
-    if not forceDefault and type(position) == "table" and position.point and position.relativePoint then
-        f:SetPoint(position.point, petFrame, position.relativePoint, position.x or 0, position.y or 0)
-    elseif Compat.isForever then
-        f:SetPoint("TOPLEFT", petFrame, "BOTTOMLEFT", 0, 12)
-    else
-        -- Preserve the established main-branch Classic placement.
-        f:SetPoint("TOPLEFT", petFrame, "BOTTOMLEFT", -2, 12)
-    end
-
-    -- Keep the level badge independent of the tiny XP container. Anchor it
-    -- directly to Blizzard's PetFrame so it cannot be clipped or lost when
-    -- the XP frame is repositioned/reparented.
-    f.levelBadge:SetParent(petFrame)
-    f.levelBadge:SetFrameStrata(petFrame:GetFrameStrata() or "MEDIUM")
-    f.levelBadge:SetFrameLevel((petFrame:GetFrameLevel() or 1) + 8)
-    f.levelBadge:ClearAllPoints()
-    if Compat.isForever then
-        f.levelBadge:SetPoint("BOTTOM", f.bar, "TOPLEFT", 0, -6)
-    else
-        -- Preserve the main-branch Classic Era/Anniversary placement.
-        f.levelBadge:SetPoint("BOTTOM", f.bar, "TOP", -16, 0)
-    end
-    return true
-end
-
+-- SavedVariables own the position; the native frame is only a default-placement hint.
 local function SavePosition()
-    local petFrame = GetNativePetFrame()
-    if not petFrame or not Addon.db then
+    if not Addon.db then
         return
     end
 
-    -- StartMoving() may reanchor the bar to UIParent. Convert its actual
-    -- screen coordinates back into PetFrame-local offsets before persisting.
-    local barLeft, barTop = f:GetLeft(), f:GetTop()
-    local petLeft, petTop = petFrame:GetLeft(), petFrame:GetTop()
-    local barScale, petScale = f:GetEffectiveScale(), petFrame:GetEffectiveScale()
-    if not (barLeft and barTop and petLeft and petTop and barScale and petScale and petScale > 0) then
+    local left, top = f:GetLeft(), f:GetTop()
+    local rootLeft, rootTop = UIParent:GetLeft(), UIParent:GetTop()
+    if not (left and top and rootLeft and rootTop) then
         return
     end
 
-    local x = (barLeft * barScale - petLeft * petScale) / petScale
-    local y = (barTop * barScale - petTop * petScale) / petScale
+    local x, y = left - rootLeft, top - rootTop
     Addon.db.position = {
+        anchor = "UIParent",
         point = "TOPLEFT",
         relativePoint = "TOPLEFT",
         x = x,
         y = y,
     }
-
-    -- Normalize the live anchor as well, so subsequent refreshes cannot
-    -- snap the frame back to its pre-drag location.
     f:ClearAllPoints()
-    f:SetPoint("TOPLEFT", petFrame, "TOPLEFT", x, y)
+    f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x, y)
+    f:SetUserPlaced(false)
 end
 Addon.SavePosition = SavePosition
+
+local function RestorePosition()
+    if not Addon.db or f.isDragging then
+        return
+    end
+
+    local position = Addon.db.position
+    local petFrame = GetNativePetFrame()
+    f:ClearAllPoints()
+    if type(position) == "table" and position.anchor == "UIParent" then
+        f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", position.x or 0, position.y or 0)
+    elseif petFrame and petFrame:IsVisible() then
+        -- Convert older PetFrame-relative saves once the native frame is available.
+        if type(position) == "table" and position.point and position.relativePoint then
+            f:SetPoint(position.point, petFrame, position.relativePoint, position.x or 0, position.y or 0)
+        else
+            f:SetPoint("TOPLEFT", petFrame, "BOTTOMLEFT", Compat.isForever and 0 or -2, 12)
+        end
+        SavePosition()
+    else
+        f:SetPoint("CENTER", UIParent, "CENTER", -100, -120)
+    end
+end
 
 function Addon.ResetPosition()
     if Addon.db then
         Addon.db.position = nil
     end
-    return AnchorToPetFrame(true)
+    RestorePosition()
+    return true
 end
 
 function Addon.SetLocked(locked)
+    if locked then
+        FinishDrag(f)
+    end
     f.isLocked = locked and true or false
     f:EnableMouse(not f.isLocked)
     if Addon.db then
@@ -197,20 +167,6 @@ function Addon.ApplyXPBarColor()
     else
         f.bar:SetStatusBarColor(25 / 255, 125 / 255, 255 / 255)
     end
-end
-
-local function StartLayerSync()
-    StopLayerSync()
-
-    local remaining = 10
-    layerSyncTicker = C_Timer.NewTicker(0.2, function()
-        AnchorToPetFrame()
-
-        remaining = remaining - 1
-        if remaining <= 0 then
-            StopLayerSync()
-        end
-    end)
 end
 
 f.bar = CreateFrame("StatusBar", nil, f)
@@ -233,18 +189,51 @@ end
 
 f.bar.border = f.bar:CreateTexture("PetXPBarBorder", "OVERLAY")
 f.bar.border:SetTexture("Interface\\Tooltips\\UI-StatusBar-Border")
-f.bar.border:ClearAllPoints()
-if Compat.isForever then
-    f.bar.border:SetPoint("TOPLEFT", f.bar, "TOPLEFT", -1, 1)
-    f.bar.border:SetPoint("BOTTOMRIGHT", f.bar, "BOTTOMRIGHT", 1, -1)
-else
-    -- Match the 1.1.5 Classic border geometry.
-    f.bar.border:SetAllPoints(f.bar)
+
+local edges = {}
+for i = 1, 4 do
+    edges[i] = f.bar:CreateTexture(nil, "OVERLAY")
+    edges[i]:SetColorTexture(0, 0, 0, 1)
 end
 
--- Optional percentage text sits just above the narrow XP bar.
+function Addon.ApplyBarSize()
+    local db = Addon.db
+    if not db then
+        return
+    end
+
+    local width = math.max(30, math.min(300, tonumber(db.barWidth) or 46))
+    local height = math.max(4, math.min(32, tonumber(db.barHeight) or 8))
+    local border = math.max(0, math.min(5, tonumber(db.borderThickness) or 1))
+    f:SetSize(width + 4, height + 2)
+    f.bar:SetSize(width, height)
+
+    -- Preserve the native artwork at the default thickness.
+    f.bar.border:ClearAllPoints()
+    local inset = Compat.isForever and 1 or 0
+    f.bar.border:SetPoint("TOPLEFT", f.bar, "TOPLEFT", -inset, inset)
+    f.bar.border:SetPoint("BOTTOMRIGHT", f.bar, "BOTTOMRIGHT", inset, -inset)
+    f.bar.border:SetShown(border == 1)
+
+    for i = 1, 4 do
+        edges[i]:ClearAllPoints()
+        edges[i]:SetShown(border > 1)
+    end
+    if border > 1 then
+        edges[1]:SetPoint("BOTTOMLEFT", f.bar, "TOPLEFT", -border, 0)
+        edges[1]:SetSize(width + border * 2, border)
+        edges[2]:SetPoint("TOPLEFT", f.bar, "BOTTOMLEFT", -border, 0)
+        edges[2]:SetSize(width + border * 2, border)
+        edges[3]:SetPoint("TOPRIGHT", f.bar, "TOPLEFT")
+        edges[3]:SetSize(border, height)
+        edges[4]:SetPoint("TOPLEFT", f.bar, "TOPRIGHT")
+        edges[4]:SetSize(border, height)
+    end
+end
+
+-- Optional percentage text sits below the bar to avoid the pet level badge.
 f.bar.percentText = f.bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-f.bar.percentText:SetPoint("BOTTOM", f.bar, "TOP", 0, 2)
+f.bar.percentText:SetPoint("TOP", f.bar, "BOTTOM", 0, -3)
 f.bar.percentText:SetTextColor(1, 1, 1)
 local percentFont = f.bar.percentText:GetFont()
 if percentFont then
@@ -257,6 +246,11 @@ f.bar.percentText:Hide()
 f.levelBadge = CreateFrame("Frame", "PetXPBarPlusLevelBadge", f)
 f.levelBadge:SetSize(23, 23)
 f.levelBadge:SetFrameLevel(f:GetFrameLevel() + 8)
+if Compat.isForever then
+    f.levelBadge:SetPoint("BOTTOM", f.bar, "TOPLEFT", 0, -6)
+else
+    f.levelBadge:SetPoint("BOTTOM", f.bar, "TOPLEFT", 7, 0)
+end
 
 -- Build the pet badge from simple native primitives instead of reusing
 -- UI-TargetingFrame-LevelBackground. That atlas is not a standalone circle
@@ -395,12 +389,13 @@ local function HunterPetActive()
         return
     end
 
-    AnchorToPetFrame()
     if Addon.db then
+        Addon.ApplyBarSize()
         Addon.SetLocked(Addon.db.locked)
         Addon.ApplyXPBarColor()
     end
     f:Show()
+    RestorePosition()
     UpdatePetXP()
     ApplyDisplayOptions()
 
@@ -414,8 +409,8 @@ local function HunterPetActive()
             local level = GetUnitLevel("pet")
 
             if currentXP ~= lastXP or nextXP ~= lastNextXP or level ~= lastPetLevel then
-                AnchorToPetFrame()
                 UpdatePetXP()
+                ApplyDisplayOptions()
                 lastXP = currentXP
                 lastNextXP = nextXP
                 lastPetLevel = level
@@ -447,8 +442,6 @@ SlashCmdList.PXP = function(msg)
     if msg == "reset" then
         if Addon.ResetPosition() then
             Print("reset to its default position")
-        else
-            Print("could not find Blizzard's PetFrame")
         end
     elseif msg == "lock" then
         Addon.SetLocked(true)
@@ -488,32 +481,10 @@ eventFrame:SetScript("OnEvent", function(_, event, unit)
         or event == "PLAYER_ALIVE"
         or event == "PLAYER_ENTERING_WORLD"
     then
-        AnchorToPetFrame()
         HunterPetActive()
-        StartLayerSync()
     elseif event == "UNIT_PET_EXPERIENCE" and (unit == nil or unit == "pet") then
-        AnchorToPetFrame()
         UpdatePetXP()
+        ApplyDisplayOptions()
     end
 end)
 
-local function HookPetFrame()
-    local petFrame = GetNativePetFrame()
-    if not petFrame or petFrame.__PetXPBarPlusHooked then
-        return
-    end
-
-    petFrame.__PetXPBarPlusHooked = true
-    petFrame:HookScript("OnShow", function()
-        AnchorToPetFrame()
-        HunterPetActive()
-        StartLayerSync()
-    end)
-end
-
-if GetNativePetFrame() then
-    HookPetFrame()
-else
-    C_Timer.After(0, HookPetFrame)
-    C_Timer.After(1, HookPetFrame)
-end
