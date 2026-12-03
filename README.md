@@ -16,7 +16,7 @@ Designed to feel like a natural extension of Blizzard's UI, it's lightweight, un
 - Movable and lockable with persistent screen-relative positioning
 - Centered XP percentage on hover or always visible, with optional decimal precision
 - Adjustable bar dimensions, border size, badge size, font, color, and offsets
-- Independent display positioning; full UI replacement compatibility is not yet verified
+- Independent display positioning; tested with EllesmereUI on Forever (manual positioning required)
 - Native Blizzard-style appearance
 - Supports WoW Forever, Classic Anniversary (TBC), and Classic Era (Hardcore, SoD). Not tested with Classic (MoP).
 
