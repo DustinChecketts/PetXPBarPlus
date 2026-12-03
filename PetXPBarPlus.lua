@@ -178,9 +178,9 @@ function Addon.ApplyXPBarColor()
     if db and type(db.xpColor) == "table" then
         f.bar.fill:SetColorTexture(db.xpColor.r or 1, db.xpColor.g or 1, db.xpColor.b or 1, 1)
     elseif Compat.isForever then
-        f.bar.fill:SetColorTexture(120 / 255, 0, 179 / 255, 1)
+        f.bar.fill:SetColorTexture(108 / 255, 0, 187 / 255, 1)
     else
-        f.bar.fill:SetColorTexture(25 / 255, 125 / 255, 255 / 255, 1)
+        f.bar.fill:SetColorTexture(8 / 255, 36 / 255, 161 / 255, 1)
     end
 end
 
