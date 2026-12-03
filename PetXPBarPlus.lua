@@ -190,10 +190,14 @@ end
 f.bar.border = f.bar:CreateTexture("PetXPBarBorder", "OVERLAY")
 f.bar.border:SetTexture("Interface\\Tooltips\\UI-StatusBar-Border")
 
-local edges = {}
-for i = 1, 4 do
-    edges[i] = f.bar:CreateTexture(nil, "OVERLAY")
-    edges[i]:SetColorTexture(0, 0, 0, 1)
+-- Additional native border layers extend outward without replacing the
+-- rounded artwork with rectangular solid-color edges.
+local borderLayers = { f.bar.border }
+for i = 2, 5 do
+    local layer = f.bar:CreateTexture(nil, "OVERLAY", nil, 1)
+    layer:SetTexture("Interface\\Tooltips\\UI-StatusBar-Border")
+    layer:Hide()
+    borderLayers[i] = layer
 end
 
 function Addon.ApplyBarSize()
@@ -208,26 +212,15 @@ function Addon.ApplyBarSize()
     f:SetSize(width + 4, height + 2)
     f.bar:SetSize(width, height)
 
-    -- Preserve the native artwork at the default thickness.
-    f.bar.border:ClearAllPoints()
+    -- Keep thickness 1 pixel-identical to the original native border.
+    -- Each extra layer expands the same silhouette by one UI unit.
     local inset = Compat.isForever and 1 or 0
-    f.bar.border:SetPoint("TOPLEFT", f.bar, "TOPLEFT", -inset, inset)
-    f.bar.border:SetPoint("BOTTOMRIGHT", f.bar, "BOTTOMRIGHT", inset, -inset)
-    f.bar.border:SetShown(border == 1)
-
-    for i = 1, 4 do
-        edges[i]:ClearAllPoints()
-        edges[i]:SetShown(border > 1)
-    end
-    if border > 1 then
-        edges[1]:SetPoint("BOTTOMLEFT", f.bar, "TOPLEFT", -border, 0)
-        edges[1]:SetSize(width + border * 2, border)
-        edges[2]:SetPoint("TOPLEFT", f.bar, "BOTTOMLEFT", -border, 0)
-        edges[2]:SetSize(width + border * 2, border)
-        edges[3]:SetPoint("TOPRIGHT", f.bar, "TOPLEFT")
-        edges[3]:SetSize(border, height)
-        edges[4]:SetPoint("TOPLEFT", f.bar, "TOPRIGHT")
-        edges[4]:SetSize(border, height)
+    for i, layer in ipairs(borderLayers) do
+        local expansion = inset + i - 1
+        layer:ClearAllPoints()
+        layer:SetPoint("TOPLEFT", f.bar, "TOPLEFT", -expansion, expansion)
+        layer:SetPoint("BOTTOMRIGHT", f.bar, "BOTTOMRIGHT", expansion, -expansion)
+        layer:SetShown(i <= border)
     end
 end
 
