@@ -158,48 +158,34 @@ function Addon.SetLocked(locked)
     end
 end
 
+-- A plain texture avoids the inset rendering observed in Forever's StatusBar.
+f.bar = CreateFrame("Frame", nil, f)
+f.bar:SetSize(46, 8)
+f.bar:SetPoint("LEFT", f, "LEFT", 2, 0)
+f.bar.fill = f.bar:CreateTexture(nil, "ARTWORK")
+f.bar.fill:SetPoint("TOPLEFT")
+f.bar.fill:SetPoint("BOTTOMLEFT")
+f.bar.fill:SetColorTexture(1, 1, 1, 1)
+
+local function SetXPPercent(percent)
+    f.bar.percent = math.max(0, math.min(100, percent))
+    f.bar.fill:SetWidth(math.max(0.001, f.bar:GetWidth() * f.bar.percent / 100))
+    f.bar.fill:SetShown(f.bar.percent > 0)
+end
+
 function Addon.ApplyXPBarColor()
     local db = Addon.db
     if db and type(db.xpColor) == "table" then
-        f.bar:SetStatusBarColor(db.xpColor.r or 1, db.xpColor.g or 1, db.xpColor.b or 1)
+        f.bar.fill:SetColorTexture(db.xpColor.r or 1, db.xpColor.g or 1, db.xpColor.b or 1, 1)
     elseif Compat.isForever then
-        f.bar:SetStatusBarColor(0.58, 0.24, 0.86)
+        f.bar.fill:SetColorTexture(0.58, 0.24, 0.86, 1)
     else
-        f.bar:SetStatusBarColor(25 / 255, 125 / 255, 255 / 255)
+        f.bar.fill:SetColorTexture(25 / 255, 125 / 255, 255 / 255, 1)
     end
 end
 
-f.bar = CreateFrame("StatusBar", nil, f)
-f.bar:SetWidth(46)
-f.bar:SetHeight(8)
-f.bar:SetPoint("LEFT", f, "LEFT", 2, 0)
-f.bar:SetMinMaxValues(0, 100)
-f.bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-local statusTexture = f.bar:GetStatusBarTexture()
-if statusTexture then
-    statusTexture:SetHorizTile(false)
-    statusTexture:SetVertTile(false)
-
-    -- Anchor the mask to the full bar, not the changing fill width.
-    -- Use the portraitless mask to avoid the portrait cutout at the left.
-    -- Blizzard also uses this atlas for portraitless boss health bars.
-    local maskAtlas = "UI-HUD-UnitFrame-Party-PortraitOff-Bar-Health-Mask"
-    if Compat.isForever and f.bar.CreateMaskTexture and statusTexture.AddMaskTexture
-        and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(maskAtlas)
-    then
-        local mask = f.bar:CreateMaskTexture(nil, "ARTWORK")
-        mask:SetAtlas(maskAtlas, false)
-        mask:SetAllPoints(f.bar)
-        statusTexture:AddMaskTexture(mask)
-        f.bar.fillMask = mask
-    end
-end
--- Forever uses purple for the player's experience bar; mirror that visual language.
-if Compat.isForever then
-    f.bar:SetStatusBarColor(0.58, 0.24, 0.86)
-else
-    f.bar:SetStatusBarColor(25 / 255, 125 / 255, 255 / 255)
-end
+SetXPPercent(0)
+Addon.ApplyXPBarColor()
 
 -- Independent edge textures keep the border outside the XP fill at every size.
 local edges = {}
@@ -219,6 +205,7 @@ function Addon.ApplyBarSize()
     local border = math.max(0, math.min(5, tonumber(db.borderThickness) or 1))
     f:SetSize(width + 4, height + 2)
     f.bar:SetSize(width, height)
+    SetXPPercent(f.bar.percent or 0)
 
     for i = 1, 4 do
         edges[i]:ClearAllPoints()
@@ -288,7 +275,7 @@ end
 local function UpdatePetXP()
     local hasUI, isHunterPet = GetHunterPetState()
     if not (hasUI and isHunterPet) then
-        f.bar:SetValue(0)
+        SetXPPercent(0)
         f.bar.percentText:Hide()
         f.levelBadge.text:SetText("")
         return
@@ -299,7 +286,7 @@ local function UpdatePetXP()
 
     if currentXP and nextXP and nextXP > 0 then
         local percent = math.max(0, math.min(100, (currentXP / nextXP) * 100))
-        f.bar:SetValue(percent)
+        SetXPPercent(percent)
         if Addon.db and Addon.db.showXPPercent and f.bar:IsShown() then
             local decimals = Addon.db.xpPercentDecimals == 1 and 1 or 0
             f.bar.percentText:SetText(string.format("%." .. decimals .. "f%%", percent))
@@ -308,7 +295,7 @@ local function UpdatePetXP()
             f.bar.percentText:Hide()
         end
     else
-        f.bar:SetValue(0)
+        SetXPPercent(0)
         f.bar.percentText:Hide()
     end
 
