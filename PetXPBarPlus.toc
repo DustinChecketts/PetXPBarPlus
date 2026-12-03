@@ -3,7 +3,7 @@
 ## Version: 1.4.0
 ## Category: Unit Frames
 ## Author: StormtrooperTK421
-## Notes: Displays a movable Pet XP Bar and Level frame
+## Notes: Displays a movable/customizable Pet XP Bar and Level badge
 ## X-Curse-Project-ID: 904963
 ## SavedVariables: PetXPBarPlusDB
 
