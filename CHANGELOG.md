@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0
+
+- Fix dragged position persistence and anchor the display independently of native unit frames.
+- Add centered XP percentage on hover, with an always-show option and whole or one-decimal precision.
+- Add adjustable bar dimensions, border size, and pet level badge appearance.
+- Restore rounded border artwork with independent proportional XP fill.
+- Match Forever level badge artwork and update default layout and color presets.
+- Organize the scrollable options panel and keep Defaults accessible.
+- Full UI replacement compatibility is not yet verified.
+
 ## 1.3.1
 
 ### Fixes
