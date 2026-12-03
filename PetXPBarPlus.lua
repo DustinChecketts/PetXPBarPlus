@@ -131,7 +131,7 @@ local function RestorePosition()
         if type(position) == "table" and position.point and position.relativePoint then
             f:SetPoint(position.point, petFrame, position.relativePoint, position.x or 0, position.y or 0)
         else
-            f:SetPoint("TOPLEFT", petFrame, "BOTTOMLEFT", Compat.isForever and 0 or -2, 12)
+            f:SetPoint("TOPLEFT", petFrame, "BOTTOMLEFT", Compat.isForever and 13.5 or -2, Compat.isForever and 12.7 or 12)
         end
         SavePosition()
     else
