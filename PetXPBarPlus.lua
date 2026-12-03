@@ -187,12 +187,9 @@ end
 SetXPPercent(0)
 Addon.ApplyXPBarColor()
 
--- Independent edge textures keep the border outside the XP fill at every size.
-local edges = {}
-for i = 1, 4 do
-    edges[i] = f.bar:CreateTexture(nil, "OVERLAY")
-    edges[i]:SetColorTexture(0.18, 0.13, 0.08, 1)
-end
+-- Keep the original rounded Blizzard artwork behind the independent fill.
+local borderTexture = f.bar:CreateTexture(nil, "BACKGROUND")
+borderTexture:SetTexture("Interface\\Tooltips\\UI-StatusBar-Border")
 
 function Addon.ApplyBarSize()
     local db = Addon.db
@@ -207,20 +204,10 @@ function Addon.ApplyBarSize()
     f.bar:SetSize(width, height)
     SetXPPercent(f.bar.percent or 0)
 
-    for i = 1, 4 do
-        edges[i]:ClearAllPoints()
-        edges[i]:SetShown(border > 0)
-    end
-    if border > 0 then
-        edges[1]:SetPoint("BOTTOMLEFT", f.bar, "TOPLEFT", -border, 0)
-        edges[1]:SetSize(width + border * 2, border)
-        edges[2]:SetPoint("TOPLEFT", f.bar, "BOTTOMLEFT", -border, 0)
-        edges[2]:SetSize(width + border * 2, border)
-        edges[3]:SetPoint("TOPRIGHT", f.bar, "TOPLEFT")
-        edges[3]:SetSize(border, height)
-        edges[4]:SetPoint("TOPLEFT", f.bar, "TOPRIGHT")
-        edges[4]:SetSize(border, height)
-    end
+    borderTexture:ClearAllPoints()
+    borderTexture:SetPoint("TOPLEFT", f.bar, "TOPLEFT", -border, border)
+    borderTexture:SetPoint("BOTTOMRIGHT", f.bar, "BOTTOMRIGHT", border, -border)
+    borderTexture:SetShown(border > 0)
 end
 
 -- Optional percentage text sits below the bar to avoid the pet level badge.
