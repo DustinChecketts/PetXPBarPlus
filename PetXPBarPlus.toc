@@ -3,7 +3,7 @@
 ## Version: 1.4.0
 ## Category: Unit Frames
 ## Author: StormtrooperTK421
-## Notes: Displays a movable/customizable Pet XP Bar and Level badge
+## Notes: Track your Hunter pet's XP and level with a customizable, movable display.
 ## X-Curse-Project-ID: 904963
 ## SavedVariables: PetXPBarPlusDB
 
