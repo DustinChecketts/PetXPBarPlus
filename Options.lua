@@ -17,11 +17,20 @@ local DEFAULTS = {
     barWidth = 46,
     barHeight = 8,
     borderThickness = 1,
+    badgeSize = Compat.isForever and 39 or 23,
+    badgeFontSize = Compat.isForever and 14 or 10,
+    showBadgeBackground = Compat.isForever,
+    badgeX = Compat.isForever and 0 or 7,
+    badgeY = Compat.isForever and -6 or 0,
 }
 Addon.DEFAULTS = DEFAULTS
 
 local function CopyColor(color)
     return { r = color.r, g = color.g, b = color.b }
+end
+
+local function DefaultBadgeColor()
+    return { r = 1, g = Compat.isForever and 1 or 0.82, b = Compat.isForever and 1 or 0 }
 end
 
 local function InitializeDB()
@@ -34,6 +43,9 @@ local function InitializeDB()
         end
     end
 
+    if type(Addon.db.badgeTextColor) ~= "table" then
+        Addon.db.badgeTextColor = DefaultBadgeColor()
+    end
     if type(Addon.db.xpColor) ~= "table" then
         Addon.db.xpColor = CopyColor(Compat.isForever and PURPLE or BLUE)
     end
@@ -58,6 +70,7 @@ local function SameColor(a, b)
 end
 
 local function Apply()
+    Addon.ApplyBadgeAppearance()
     if Addon.ApplyBarSize then
         Addon.ApplyBarSize()
     end
@@ -118,6 +131,7 @@ local function ResetDefaults()
     for key, value in pairs(DEFAULTS) do
         Addon.db[key] = value
     end
+    Addon.db.badgeTextColor = DefaultBadgeColor()
     Addon.db.xpColor = CopyColor(Compat.isForever and PURPLE or BLUE)
     Addon.db.xpColorMode = Compat.isForever and "purple" or "blue"
     if Addon.ResetPosition then
@@ -128,8 +142,14 @@ local function ResetDefaults()
 end
 Addon.ResetDefaults = ResetDefaults
 
-local panel = CreateFrame("Frame", "PetXPBarPlusOptionsPanel")
-panel.name = "PetXPBarPlus"
+local categoryPanel = CreateFrame("Frame", "PetXPBarPlusOptionsPanel")
+categoryPanel.name = "PetXPBarPlus"
+local scroll = CreateFrame("ScrollFrame", nil, categoryPanel, "UIPanelScrollFrameTemplate")
+scroll:SetPoint("TOPLEFT", 0, 0)
+scroll:SetPoint("BOTTOMRIGHT", -26, 0)
+local panel = CreateFrame("Frame", nil, scroll)
+panel:SetSize(460, 680)
+scroll:SetScrollChild(panel)
 
 local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
 title:SetPoint("TOPLEFT", 16, -16)
@@ -298,9 +318,9 @@ end
 MakePrecisionRadio(0, "Whole percent (67%)", -300)
 MakePrecisionRadio(1, "1 decimal (67.4%)", -330)
 
-local function MakeSizeSlider(key, label, minimum, maximum, y)
+local function MakeSizeSlider(key, label, minimum, maximum, y, x)
     local slider = CreateFrame("Slider", nil, panel, "OptionsSliderTemplate")
-    slider:SetPoint("TOPLEFT", 250, y)
+    slider:SetPoint("TOPLEFT", x or 250, y)
     slider:SetSize(170, 16)
     slider:SetMinMaxValues(minimum, maximum)
     slider:SetValueStep(1)
@@ -313,6 +333,7 @@ local function MakeSizeSlider(key, label, minimum, maximum, y)
         if not refreshingSliders and Addon.db then
             Addon.db[key] = value
             Addon.ApplyBarSize()
+            Addon.ApplyBadgeAppearance()
         end
     end)
     sliders[key] = slider
@@ -323,16 +344,57 @@ MakeSizeSlider("barWidth", "Bar width", 30, 300, -380)
 MakeSizeSlider("barHeight", "Bar height", 4, 32, -423)
 MakeSizeSlider("borderThickness", "Border thickness", 0, 5, -466)
 
-MakeButton("Defaults", 16, -470, 96, ResetDefaults)
+local badgeTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+badgeTitle:SetPoint("TOPLEFT", 16, -500)
+badgeTitle:SetText("Pet Level Appearance")
+MakeCheckbox("Show badge background", "showBadgeBackground", -520)
+MakeSizeSlider("badgeSize", "Badge size", 12, 64, -570, 26)
+MakeSizeSlider("badgeFontSize", "Level font size", 6, 32, -570)
+MakeSizeSlider("badgeX", "Horizontal offset", -100, 100, -615, 26)
+MakeSizeSlider("badgeY", "Vertical offset", -100, 100, -615)
 
-panel:SetScript("OnShow", function()
-    RefreshControls()
+MakeButton("Level Text Color", 250, -520, 150, function()
+    local old = CopyColor(Addon.db.badgeTextColor)
+    local function changed()
+        local r, g, b = ColorPickerFrame:GetColorRGB()
+        Addon.db.badgeTextColor = { r = r, g = g, b = b }
+        Addon.ApplyBadgeAppearance()
+    end
+    local function cancelled()
+        Addon.db.badgeTextColor = old
+        Addon.ApplyBadgeAppearance()
+    end
+    if ColorPickerFrame.SetupColorPickerAndShow then
+        ColorPickerFrame:SetupColorPickerAndShow({
+            r = old.r,
+            g = old.g,
+            b = old.b,
+            swatchFunc = changed,
+            cancelFunc = cancelled,
+            hasOpacity = false,
+        })
+    else
+        ColorPickerFrame.hasOpacity = false
+        ColorPickerFrame.previousValues = old
+        ColorPickerFrame.func = changed
+        ColorPickerFrame.cancelFunc = cancelled
+        ColorPickerFrame:SetColorRGB(old.r, old.g, old.b)
+        ColorPickerFrame:Show()
+    end
 end)
 
-local category = Compat.RegisterOptionsPanel(panel)
+MakeButton("Defaults", 16, -650, 96, ResetDefaults)
+
+categoryPanel:SetScript("OnShow", function()
+    if Addon.db then
+        RefreshControls()
+    end
+end)
+
+local category = Compat.RegisterOptionsPanel(categoryPanel)
 
 function Addon.OpenOptions()
-    Compat.OpenOptionsPanel(panel, category)
+    Compat.OpenOptionsPanel(categoryPanel, category)
 end
 
 -- SavedVariables are guaranteed to be available for this addon when
