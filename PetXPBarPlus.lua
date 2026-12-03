@@ -236,11 +236,20 @@ end
 f.bar.percentText:Hide()
 
 local function RefreshPercentVisibility()
-    f.bar.percentText:SetShown(f.bar:IsVisible() and f.bar.hasXP
-        and (Addon.db.showXPPercent or f.bar:IsMouseOver()))
+    local db = Addon.db
+    local shown = db and f.bar:IsVisible() and f.bar.hasXP
+        and (db.showXPPercent or f.bar:IsMouseOver())
+    f.bar.percentText:SetShown(shown and true or false)
 end
 
-f.bar:SetScript("OnUpdate", RefreshPercentVisibility)
+local hoverElapsed = 0
+f.bar:SetScript("OnUpdate", function(_, elapsed)
+    hoverElapsed = hoverElapsed + elapsed
+    if hoverElapsed >= 0.1 then
+        hoverElapsed = 0
+        RefreshPercentVisibility()
+    end
+end)
 f.bar:SetScript("OnHide", function()
     f.bar.percentText:Hide()
 end)
@@ -481,4 +490,3 @@ eventFrame:SetScript("OnEvent", function(_, event, unit)
         ApplyDisplayOptions()
     end
 end)
-
