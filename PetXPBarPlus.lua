@@ -178,7 +178,7 @@ function Addon.ApplyXPBarColor()
     if db and type(db.xpColor) == "table" then
         f.bar.fill:SetColorTexture(db.xpColor.r or 1, db.xpColor.g or 1, db.xpColor.b or 1, 1)
     elseif Compat.isForever then
-        f.bar.fill:SetColorTexture(0.58, 0.24, 0.86, 1)
+        f.bar.fill:SetColorTexture(120 / 255, 0, 179 / 255, 1)
     else
         f.bar.fill:SetColorTexture(25 / 255, 125 / 255, 255 / 255, 1)
     end
@@ -225,15 +225,25 @@ function Addon.ApplyBarSize()
     end
 end
 
--- Optional percentage text sits below the bar to avoid the pet level badge.
+-- Center percentage above the fill; poll mouse geometry without intercepting clicks.
 f.bar.percentText = f.bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-f.bar.percentText:SetPoint("TOP", f.bar, "BOTTOM", 0, -3)
+f.bar.percentText:SetPoint("CENTER", f.bar, "CENTER")
 f.bar.percentText:SetTextColor(1, 1, 1)
 local percentFont = f.bar.percentText:GetFont()
 if percentFont then
     f.bar.percentText:SetFont(percentFont, 9, "OUTLINE")
 end
 f.bar.percentText:Hide()
+
+local function RefreshPercentVisibility()
+    f.bar.percentText:SetShown(f.bar:IsVisible() and f.bar.hasXP
+        and (Addon.db.showXPPercent or f.bar:IsMouseOver()))
+end
+
+f.bar:SetScript("OnUpdate", RefreshPercentVisibility)
+f.bar:SetScript("OnHide", function()
+    f.bar.percentText:Hide()
+end)
 
 -- Forever artwork and typography verified in-game on the native player badge.
 f.levelBadge = CreateFrame("Frame", "PetXPBarPlusLevelBadge", f)
@@ -276,6 +286,7 @@ end
 
 local function UpdatePetXP()
     local hasUI, isHunterPet = GetHunterPetState()
+    f.bar.hasXP = false
     if not (hasUI and isHunterPet) then
         SetXPPercent(0)
         f.bar.percentText:Hide()
@@ -289,13 +300,10 @@ local function UpdatePetXP()
     if currentXP and nextXP and nextXP > 0 then
         local percent = math.max(0, math.min(100, (currentXP / nextXP) * 100))
         SetXPPercent(percent)
-        if Addon.db and Addon.db.showXPPercent and f.bar:IsShown() then
-            local decimals = Addon.db.xpPercentDecimals == 1 and 1 or 0
-            f.bar.percentText:SetText(string.format("%." .. decimals .. "f%%", percent))
-            f.bar.percentText:Show()
-        else
-            f.bar.percentText:Hide()
-        end
+        f.bar.hasXP = Addon.db ~= nil
+        local decimals = Addon.db and Addon.db.xpPercentDecimals == 1 and 1 or 0
+        f.bar.percentText:SetText(string.format("%." .. decimals .. "f%%", percent))
+        RefreshPercentVisibility()
     else
         SetXPPercent(0)
         f.bar.percentText:Hide()
@@ -333,11 +341,7 @@ local function ApplyDisplayOptions()
 
     if db.showXPBar and xpBarEligible then
         f.bar:Show()
-        if db.showXPPercent then
-            UpdatePetXP()
-        else
-            f.bar.percentText:Hide()
-        end
+        RefreshPercentVisibility()
     else
         f.bar:Hide()
         f.bar.percentText:Hide()
