@@ -181,8 +181,9 @@ if statusTexture then
     statusTexture:SetVertTile(false)
 
     -- Anchor the mask to the full bar, not the changing fill width.
-    -- Use Blizzard's native rounded party health-bar mask where available.
-    local maskAtlas = "UI-HUD-UnitFrame-Party-PortraitOn-Bar-Health-Mask"
+    -- Use the portraitless mask to avoid the portrait cutout at the left.
+    -- Blizzard also uses this atlas for portraitless boss health bars.
+    local maskAtlas = "UI-HUD-UnitFrame-Party-PortraitOff-Bar-Health-Mask"
     if Compat.isForever and f.bar.CreateMaskTexture and statusTexture.AddMaskTexture
         and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(maskAtlas)
     then
