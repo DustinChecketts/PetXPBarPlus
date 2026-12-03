@@ -3,8 +3,8 @@ PetXPBarPlus = PetXPBarPlus or {}
 local Addon = PetXPBarPlus
 local Compat = Addon.Compat
 
-local PURPLE = { r = 120 / 255, g = 0, b = 179 / 255 }
-local BLUE = { r = 25 / 255, g = 125 / 255, b = 255 / 255 }
+local PURPLE = { r = 108 / 255, g = 0, b = 187 / 255 }
+local BLUE = { r = 8 / 255, g = 36 / 255, b = 161 / 255 }
 
 local DEFAULTS = {
     showXPBar = true,
@@ -45,6 +45,11 @@ local function InitializeDB()
 
     if type(Addon.db.badgeTextColor) ~= "table" then
         Addon.db.badgeTextColor = DefaultBadgeColor()
+    end
+    if Addon.db.xpColorMode == "purple" then
+        Addon.db.xpColor = CopyColor(PURPLE)
+    elseif Addon.db.xpColorMode == "blue" then
+        Addon.db.xpColor = CopyColor(BLUE)
     end
     if type(Addon.db.xpColor) ~= "table" then
         Addon.db.xpColor = CopyColor(Compat.isForever and PURPLE or BLUE)
