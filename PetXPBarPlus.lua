@@ -187,9 +187,17 @@ end
 SetXPPercent(0)
 Addon.ApplyXPBarColor()
 
--- Keep the original rounded Blizzard artwork behind the independent fill.
-local borderTexture = f.bar:CreateTexture(nil, "BACKGROUND")
+-- Keep the rounded artwork above the fill; clip the fill with a stationary mask.
+local borderTexture = f.bar:CreateTexture(nil, "OVERLAY")
 borderTexture:SetTexture("Interface\\Tooltips\\UI-StatusBar-Border")
+
+local fillMask
+if f.bar.CreateMaskTexture and f.bar.fill.AddMaskTexture then
+    fillMask = f.bar:CreateMaskTexture()
+    fillMask:SetTexture("Interface\\Common\\common-iconmask.blp", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    fillMask:SetAllPoints(f.bar)
+end
+local maskAttached = false
 
 function Addon.ApplyBarSize()
     local db = Addon.db
@@ -208,6 +216,13 @@ function Addon.ApplyBarSize()
     borderTexture:SetPoint("TOPLEFT", f.bar, "TOPLEFT", -border, border)
     borderTexture:SetPoint("BOTTOMRIGHT", f.bar, "BOTTOMRIGHT", border, -border)
     borderTexture:SetShown(border > 0)
+    if fillMask and border > 0 and not maskAttached then
+        f.bar.fill:AddMaskTexture(fillMask)
+        maskAttached = true
+    elseif fillMask and border == 0 and maskAttached then
+        f.bar.fill:RemoveMaskTexture(fillMask)
+        maskAttached = false
+    end
 end
 
 -- Optional percentage text sits below the bar to avoid the pet level badge.
