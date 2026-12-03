@@ -3,7 +3,7 @@ PetXPBarPlus = PetXPBarPlus or {}
 local Addon = PetXPBarPlus
 local Compat = Addon.Compat
 
-local PURPLE = { r = 0.58, g = 0.24, b = 0.86 }
+local PURPLE = { r = 120 / 255, g = 0, b = 179 / 255 }
 local BLUE = { r = 25 / 255, g = 125 / 255, b = 255 / 255 }
 
 local DEFAULTS = {
@@ -14,14 +14,14 @@ local DEFAULTS = {
     alwaysShowXPBar = false,
     alwaysShowPetLevel = false,
     locked = false,
-    barWidth = 46,
-    barHeight = 8,
+    barWidth = Compat.isForever and 102 or 46,
+    barHeight = Compat.isForever and 9 or 8,
     borderThickness = 1,
-    badgeSize = Compat.isForever and 39 or 23,
-    badgeFontSize = Compat.isForever and 14 or 10,
+    badgeSize = Compat.isForever and 24 or 23,
+    badgeFontSize = 10,
     showBadgeBackground = Compat.isForever,
-    badgeX = Compat.isForever and 0 or 7,
-    badgeY = Compat.isForever and -6 or 0,
+    badgeX = Compat.isForever and -7 or 7,
+    badgeY = Compat.isForever and -15 or 0,
 }
 Addon.DEFAULTS = DEFAULTS
 
@@ -134,11 +134,11 @@ local function ResetDefaults()
     Addon.db.badgeTextColor = DefaultBadgeColor()
     Addon.db.xpColor = CopyColor(Compat.isForever and PURPLE or BLUE)
     Addon.db.xpColorMode = Compat.isForever and "purple" or "blue"
+    RefreshControls()
+    Apply()
     if Addon.ResetPosition then
         Addon.ResetPosition()
     end
-    RefreshControls()
-    Apply()
 end
 Addon.ResetDefaults = ResetDefaults
 
@@ -297,7 +297,7 @@ local percentTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 percentTitle:SetPoint("TOPLEFT", 240, -244)
 percentTitle:SetText("XP Percentage")
 
-local percentCheck = MakeCheckbox("Show XP Percentage", "showXPPercent", -268)
+local percentCheck = MakeCheckbox("Always Show XP Percentage", "showXPPercent", -268)
 percentCheck:ClearAllPoints()
 percentCheck:SetPoint("TOPLEFT", 240, -268)
 
