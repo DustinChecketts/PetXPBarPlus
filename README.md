@@ -13,7 +13,10 @@ Designed to feel like a natural extension of Blizzard's UI, it's lightweight, un
 - Automatically hides pet level at max level
 - Options to show, hide, or always display either element
 - Forever and Classic XP bar color presets plus a custom color picker
-- Moveable and lockable with persistent positioning
+- Movable and lockable with persistent screen-relative positioning
+- Centered XP percentage on hover or always visible, with optional decimal precision
+- Adjustable bar dimensions, border size, badge size, font, color, and offsets
+- Independent display positioning; tested with EllesmereUI on Forever (manual positioning required)
 - Native Blizzard-style appearance
 - Supports WoW Forever, Classic Anniversary (TBC), and Classic Era (Hardcore, SoD). Not tested with Classic (MoP).
 
