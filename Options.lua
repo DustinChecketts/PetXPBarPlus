@@ -59,6 +59,7 @@ end
 local controls = {}
 local colorRadios = {}
 local customLabel
+local customSample
 local precisionRadios = {}
 local sliders = {}
 local refreshingSliders = false
@@ -118,6 +119,10 @@ local function RefreshControls()
     for decimals, radio in pairs(precisionRadios) do
         radio:SetChecked((Addon.db.xpPercentDecimals == 1 and 1 or 0) == decimals)
     end
+    if customSample then
+        local color = mode == "custom" and Addon.db.xpColor or { r = 1, g = 1, b = 1 }
+        customSample:SetColorTexture(color.r, color.g, color.b)
+    end
     if customLabel then
         customLabel:SetText(mode == "custom" and ("Custom (" .. ColorToHex(Addon.db.xpColor) .. ")") or "Custom (Pick)")
     end
@@ -151,9 +156,9 @@ local categoryPanel = CreateFrame("Frame", "PetXPBarPlusOptionsPanel")
 categoryPanel.name = "PetXPBarPlus"
 local scroll = CreateFrame("ScrollFrame", nil, categoryPanel, "UIPanelScrollFrameTemplate")
 scroll:SetPoint("TOPLEFT", 0, 0)
-scroll:SetPoint("BOTTOMRIGHT", -26, 0)
+scroll:SetPoint("BOTTOMRIGHT", -26, 40)
 local panel = CreateFrame("Frame", nil, scroll)
-panel:SetSize(460, 680)
+panel:SetSize(480, 600)
 scroll:SetScrollChild(panel)
 
 local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
@@ -164,16 +169,18 @@ local subtitle = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall"
 subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
 subtitle:SetText("Pet experience display options.")
 
-local function MakeCheckbox(label, key, y)
+local function MakeCheckbox(label, key, y, x)
     local check = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-    check:SetPoint("TOPLEFT", 16, y)
+    check:SetPoint("TOPLEFT", x or 16, y)
     local textRegion = check.Text or check.text
     if textRegion then
         textRegion:SetText(label)
     end
     controls[key] = check
     check:SetScript("OnShow", function(self)
-        self:SetChecked(Addon.db[key])
+        if Addon.db then
+            self:SetChecked(Addon.db[key])
+        end
     end)
     check:SetScript("OnClick", function(self)
         Addon.db[key] = self:GetChecked() and true or false
@@ -183,17 +190,17 @@ local function MakeCheckbox(label, key, y)
 end
 
 MakeCheckbox("Show XP Bar", "showXPBar", -58)
-MakeCheckbox("Show Pet Level", "showPetLevel", -88)
+MakeCheckbox("Show Pet Level", "showPetLevel", -58, 240)
 
 local behaviorTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-behaviorTitle:SetPoint("TOPLEFT", 16, -126)
+behaviorTitle:SetPoint("TOPLEFT", 16, -96)
 behaviorTitle:SetText("Visibility Behavior")
 
-MakeCheckbox("Always show XP Bar", "alwaysShowXPBar", -150)
-MakeCheckbox("Always show Pet Level", "alwaysShowPetLevel", -180)
+MakeCheckbox("Always Show XP Bar", "alwaysShowXPBar", -120)
+MakeCheckbox("Always Show Pet Level", "alwaysShowPetLevel", -120, 240)
 
 local behaviorNote = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-behaviorNote:SetPoint("TOPLEFT", 42, -208)
+behaviorNote:SetPoint("TOPLEFT", 16, -152)
 behaviorNote:SetWidth(430)
 behaviorNote:SetJustifyH("LEFT")
 behaviorNote:SetText(
@@ -201,7 +208,7 @@ behaviorNote:SetText(
 )
 
 local appearanceTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-appearanceTitle:SetPoint("TOPLEFT", 16, -244)
+appearanceTitle:SetPoint("TOPLEFT", 16, -194)
 appearanceTitle:SetText("XP Bar Color")
 
 local function MakeButton(label, x, y, width, onClick)
@@ -233,14 +240,14 @@ local function MakeColorRadio(key, label, color, y)
     return radio, textRegion
 end
 
-MakeColorRadio("purple", "Forever", PURPLE, -268)
-MakeColorRadio("blue", "Classic", BLUE, -298)
+MakeColorRadio("purple", "Forever", PURPLE, -218)
+MakeColorRadio("blue", "Classic", BLUE, -248)
 
 local customRadio = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
-customRadio:SetPoint("TOPLEFT", 16, -328)
+customRadio:SetPoint("TOPLEFT", 16, -278)
 colorRadios.custom = customRadio
 
-local customSample = panel:CreateTexture(nil, "ARTWORK")
+customSample = panel:CreateTexture(nil, "ARTWORK")
 customSample:SetSize(18, 18)
 customSample:SetPoint("LEFT", customRadio, "RIGHT", 4, 0)
 customSample:SetColorTexture(1, 1, 1)
@@ -288,23 +295,21 @@ customRadio:SetScript("OnClick", OpenColorPicker)
 customLabel:SetScript("OnMouseDown", OpenColorPicker)
 customLabel:EnableMouse(true)
 local positionTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-positionTitle:SetPoint("TOPLEFT", 16, -370)
+positionTitle:SetPoint("TOPLEFT", 16, -322)
 positionTitle:SetText("Position")
 
-MakeCheckbox("Lock Position", "locked", -392)
-MakeButton("Reset Position", 42, -424, 112, function()
+MakeCheckbox("Lock Position", "locked", -344)
+MakeButton("Reset Position", 42, -376, 112, function()
     if Addon.ResetPosition then
         Addon.ResetPosition()
     end
 end)
 
 local percentTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-percentTitle:SetPoint("TOPLEFT", 240, -244)
+percentTitle:SetPoint("TOPLEFT", 240, -194)
 percentTitle:SetText("XP Percentage")
 
-local percentCheck = MakeCheckbox("Always Show XP Percentage", "showXPPercent", -268)
-percentCheck:ClearAllPoints()
-percentCheck:SetPoint("TOPLEFT", 240, -268)
+MakeCheckbox("Always Show XP Percentage", "showXPPercent", -218, 240)
 
 local function MakePrecisionRadio(decimals, label, y)
     local radio = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
@@ -320,8 +325,8 @@ local function MakePrecisionRadio(decimals, label, y)
     end)
 end
 
-MakePrecisionRadio(0, "Whole percent (67%)", -300)
-MakePrecisionRadio(1, "1 decimal (67.4%)", -330)
+MakePrecisionRadio(0, "Whole percent (67%)", -250)
+MakePrecisionRadio(1, "1 decimal (67.4%)", -280)
 
 local function MakeSizeSlider(key, label, minimum, maximum, y, x)
     local slider = CreateFrame("Slider", nil, panel, "OptionsSliderTemplate")
@@ -345,20 +350,20 @@ local function MakeSizeSlider(key, label, minimum, maximum, y, x)
     caption:SetText(label .. ": " .. DEFAULTS[key])
 end
 
-MakeSizeSlider("barWidth", "Bar width", 30, 300, -380)
-MakeSizeSlider("barHeight", "Bar height", 4, 32, -423)
-MakeSizeSlider("borderThickness", "Border thickness", 0, 5, -466)
+MakeSizeSlider("barWidth", "Bar width", 30, 300, -334)
+MakeSizeSlider("barHeight", "Bar height", 4, 32, -377)
+MakeSizeSlider("borderThickness", "Border thickness", 0, 5, -420)
 
 local badgeTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-badgeTitle:SetPoint("TOPLEFT", 16, -500)
+badgeTitle:SetPoint("TOPLEFT", 16, -454)
 badgeTitle:SetText("Pet Level Appearance")
-MakeCheckbox("Show badge background", "showBadgeBackground", -520)
-MakeSizeSlider("badgeSize", "Badge size", 12, 64, -570, 26)
-MakeSizeSlider("badgeFontSize", "Level font size", 6, 32, -570)
-MakeSizeSlider("badgeX", "Horizontal offset", -100, 100, -615, 26)
-MakeSizeSlider("badgeY", "Vertical offset", -100, 100, -615)
+MakeCheckbox("Show badge background", "showBadgeBackground", -474)
+MakeSizeSlider("badgeSize", "Badge size", 12, 64, -518, 26)
+MakeSizeSlider("badgeFontSize", "Level font size", 6, 32, -518)
+MakeSizeSlider("badgeX", "Horizontal offset", -100, 100, -558, 26)
+MakeSizeSlider("badgeY", "Vertical offset", -100, 100, -558)
 
-MakeButton("Level Text Color", 250, -520, 150, function()
+MakeButton("Level Text Color", 250, -474, 150, function()
     local old = CopyColor(Addon.db.badgeTextColor)
     local function changed()
         local r, g, b = ColorPickerFrame:GetColorRGB()
@@ -388,7 +393,10 @@ MakeButton("Level Text Color", 250, -520, 150, function()
     end
 end)
 
-MakeButton("Defaults", 16, -650, 96, ResetDefaults)
+local defaultsButton = MakeButton("Defaults", 16, -650, 96, ResetDefaults)
+defaultsButton:SetParent(categoryPanel)
+defaultsButton:ClearAllPoints()
+defaultsButton:SetPoint("BOTTOMLEFT", 16, 8)
 
 categoryPanel:SetScript("OnShow", function()
     if Addon.db then
