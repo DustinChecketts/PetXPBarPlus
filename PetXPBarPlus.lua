@@ -179,6 +179,19 @@ local statusTexture = f.bar:GetStatusBarTexture()
 if statusTexture then
     statusTexture:SetHorizTile(false)
     statusTexture:SetVertTile(false)
+
+    -- Anchor the mask to the full bar, not the changing fill width.
+    -- Use Blizzard's native rounded party health-bar mask where available.
+    local maskAtlas = "UI-HUD-UnitFrame-Party-PortraitOn-Bar-Health-Mask"
+    if Compat.isForever and f.bar.CreateMaskTexture and statusTexture.AddMaskTexture
+        and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(maskAtlas)
+    then
+        local mask = f.bar:CreateMaskTexture(nil, "ARTWORK")
+        mask:SetAtlas(maskAtlas, false)
+        mask:SetAllPoints(f.bar)
+        statusTexture:AddMaskTexture(mask)
+        f.bar.fillMask = mask
+    end
 end
 -- Forever uses purple for the player's experience bar; mirror that visual language.
 if Compat.isForever then
