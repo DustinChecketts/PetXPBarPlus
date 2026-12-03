@@ -8,7 +8,7 @@
 - Restore rounded border artwork with independent proportional XP fill.
 - Match Forever level badge artwork and update default layout and color presets.
 - Organize the scrollable options panel and keep Defaults accessible.
-- Full UI replacement compatibility is not yet verified.
+- Tested with EllesmereUI on Forever; manual positioning is required.
 
 ## 1.3.1
 
