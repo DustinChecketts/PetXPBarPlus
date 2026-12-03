@@ -18,9 +18,9 @@ Track your pet's experience and level at a glance with a lightweight, fully cust
 
 Designed for WoW Forever, Classic Anniversary (TBC), and Classic Era, including compatible Hardcore and seasonal clients.
 
-**EllesmereUI compatible!** Simply drag the display into position and customize its appearance to match your UI. Manual positioning is required.
+**EllesmereUI compatible!** Simply drag the display into position and customize its appearance to match your UI. Manual positioning with click and drag may be required.
 
-Version 1.4.0 has been tested in Forever, including EllesmereUI. Classic regression testing is pending; MoP Classic has not been tested.
+Version 1.4.0 has been tested in Forever, including with EllesmereUI. Classic regression testing pending; MoP Classic has not been tested.
 
 ## Commands
 
