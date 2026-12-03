@@ -241,48 +241,43 @@ if percentFont then
 end
 f.bar.percentText:Hide()
 
--- Pet level display. Forever receives the compact medallion treatment;
--- Classic Era/Anniversary retain the original text presentation.
+-- Forever artwork and typography verified in-game on the native player badge.
 f.levelBadge = CreateFrame("Frame", "PetXPBarPlusLevelBadge", f)
-f.levelBadge:SetSize(23, 23)
 f.levelBadge:SetFrameLevel(f:GetFrameLevel() + 8)
+f.levelBadge.background = f.levelBadge:CreateTexture(nil, "BACKGROUND")
+f.levelBadge.background:SetAllPoints()
 if Compat.isForever then
-    f.levelBadge:SetPoint("BOTTOM", f.bar, "TOPLEFT", 0, -6)
+    f.levelBadge.background:SetAtlas("UI-HUD-UnitFrame-SmallCircle")
 else
-    f.levelBadge:SetPoint("BOTTOM", f.bar, "TOPLEFT", 7, 0)
+    f.levelBadge.background:SetTexture("Interface\\COMMON\\Indicator-Gray")
 end
-
--- Build the pet badge from simple native primitives instead of reusing
--- UI-TargetingFrame-LevelBackground. That atlas is not a standalone circle
--- in Forever and rendered as the square/gradient artifact seen in testing.
--- Use Blizzard's actual unit-frame level-border artwork rather than trying
--- to simulate the bronze ring with two tinted circles.
-f.levelBadge.inner = f.levelBadge:CreateTexture(nil, "BACKGROUND")
-f.levelBadge.inner:SetPoint("CENTER")
-f.levelBadge.inner:SetSize(21, 21)
-f.levelBadge.inner:SetTexture("Interface\\COMMON\\Indicator-Gray")
-f.levelBadge.inner:SetVertexColor(0.035, 0.035, 0.035, 1)
-
-f.levelBadge.border = f.levelBadge:CreateTexture(nil, "BORDER")
-f.levelBadge.border:SetPoint("CENTER")
-f.levelBadge.border:SetSize(27, 27)
-f.levelBadge.border:SetTexture("Interface\\TargetingFrame\\UI-TargetingFrame")
--- Crop the circular level medallion/ring from Blizzard's targeting-frame sheet.
-f.levelBadge.border:SetTexCoord(0.41015625, 0.52734375, 0.74609375, 0.98046875)
 
 f.levelBadge.text = f.levelBadge:CreateFontString("PetXPBarText", "OVERLAY", "GameFontNormalSmall")
-f.levelBadge.text:SetPoint("CENTER", 0, 0)
-f.levelBadge.text:SetTextColor(1, 1, 1)
+f.levelBadge.text:SetPoint("CENTER")
 local badgeFont, _, badgeFlags = f.levelBadge.text:GetFont()
-if badgeFont and Compat.isForever then
-    f.levelBadge.text:SetFont(badgeFont, 8, badgeFlags)
-end
 
-if not Compat.isForever then
-    f.levelBadge.inner:Hide()
-    f.levelBadge.border:Hide()
-    f.levelBadge:SetSize(1, 1)
-    f.levelBadge.text:SetTextColor(1, 0.82, 0)
+function Addon.ApplyBadgeAppearance()
+    local db = Addon.db
+    if not db then
+        return
+    end
+    local size = math.max(12, math.min(64, tonumber(db.badgeSize) or 39))
+    local fontSize = math.max(6, math.min(32, tonumber(db.badgeFontSize) or 14))
+    f.levelBadge:SetSize(size, size)
+    f.levelBadge:ClearAllPoints()
+    f.levelBadge:SetPoint("BOTTOM", f.bar, "TOPLEFT", db.badgeX or 0, db.badgeY or 0)
+    f.levelBadge.background:SetShown(db.showBadgeBackground)
+    if badgeFont then
+        f.levelBadge.text:SetFont(
+            Compat.isForever and "Fonts\\FRIZQT__.TTF" or badgeFont,
+            fontSize,
+            Compat.isForever and "" or badgeFlags
+        )
+    end
+    local color = db.badgeTextColor
+    if type(color) == "table" then
+        f.levelBadge.text:SetTextColor(color.r, color.g, color.b)
+    end
 end
 
 local function UpdatePetXP()
@@ -391,6 +386,7 @@ local function HunterPetActive()
 
     if Addon.db then
         Addon.ApplyBarSize()
+        Addon.ApplyBadgeAppearance()
         Addon.SetLocked(Addon.db.locked)
         Addon.ApplyXPBarColor()
     end
