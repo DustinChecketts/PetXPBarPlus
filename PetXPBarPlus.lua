@@ -237,9 +237,17 @@ f.bar.percentText:SetPoint("CENTER", f.bar, "CENTER")
 f.bar.percentText:SetTextColor(1, 1, 1)
 local percentFont = f.bar.percentText:GetFont()
 if percentFont then
-    f.bar.percentText:SetFont(percentFont, 9, "OUTLINE")
+    f.bar.percentText:SetFont(percentFont, 9, "")
 end
+f.bar.percentText:SetShadowOffset(1, -1)
+f.bar.percentText:SetShadowColor(0, 0, 0, 0.6)
 f.bar.percentText:Hide()
+
+function Addon.ApplyPercentAppearance()
+    local db = Addon.db
+    local opacity = db and tonumber(db.xpShadowOpacity) or 60
+    f.bar.percentText:SetShadowColor(0, 0, 0, math.max(0, math.min(100, opacity)) / 100)
+end
 
 local function RefreshPercentVisibility()
     local db = Addon.db
