@@ -11,6 +11,7 @@ local DEFAULTS = {
     showPetLevel = true,
     showXPPercent = false,
     xpPercentDecimals = 0,
+    xpShadowOpacity = 60,
     alwaysShowXPBar = false,
     alwaysShowPetLevel = false,
     locked = false,
@@ -77,6 +78,7 @@ end
 
 local function Apply()
     Addon.ApplyBadgeAppearance()
+    Addon.ApplyPercentAppearance()
     if Addon.ApplyBarSize then
         Addon.ApplyBarSize()
     end
@@ -158,7 +160,7 @@ local scroll = CreateFrame("ScrollFrame", nil, categoryPanel, "UIPanelScrollFram
 scroll:SetPoint("TOPLEFT", 0, 0)
 scroll:SetPoint("BOTTOMRIGHT", -26, 40)
 local panel = CreateFrame("Frame", nil, scroll)
-panel:SetSize(480, 600)
+panel:SetSize(480, 640)
 scroll:SetScrollChild(panel)
 
 local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
@@ -344,26 +346,28 @@ local function MakeSizeSlider(key, label, minimum, maximum, y, x)
             Addon.db[key] = value
             Addon.ApplyBarSize()
             Addon.ApplyBadgeAppearance()
+            Addon.ApplyPercentAppearance()
         end
     end)
     sliders[key] = slider
     caption:SetText(label .. ": " .. DEFAULTS[key])
 end
 
-MakeSizeSlider("barWidth", "Bar width", 30, 300, -334)
-MakeSizeSlider("barHeight", "Bar height", 4, 32, -377)
-MakeSizeSlider("borderThickness", "Border thickness", 0, 5, -420)
+MakeSizeSlider("xpShadowOpacity", "XP text shadow (%)", 0, 100, -322)
+MakeSizeSlider("barWidth", "Bar width", 30, 300, -374)
+MakeSizeSlider("barHeight", "Bar height", 4, 32, -417)
+MakeSizeSlider("borderThickness", "Border thickness", 0, 5, -460)
 
 local badgeTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-badgeTitle:SetPoint("TOPLEFT", 16, -454)
+badgeTitle:SetPoint("TOPLEFT", 16, -494)
 badgeTitle:SetText("Pet Level Appearance")
-MakeCheckbox("Show badge background", "showBadgeBackground", -474)
-MakeSizeSlider("badgeSize", "Badge size", 12, 64, -518, 26)
-MakeSizeSlider("badgeFontSize", "Level font size", 6, 32, -518)
-MakeSizeSlider("badgeX", "Horizontal offset", -100, 100, -558, 26)
-MakeSizeSlider("badgeY", "Vertical offset", -100, 100, -558)
+MakeCheckbox("Show badge background", "showBadgeBackground", -514)
+MakeSizeSlider("badgeSize", "Badge size", 12, 64, -558, 26)
+MakeSizeSlider("badgeFontSize", "Level font size", 6, 32, -558)
+MakeSizeSlider("badgeX", "Horizontal offset", -100, 100, -598, 26)
+MakeSizeSlider("badgeY", "Vertical offset", -100, 100, -598)
 
-MakeButton("Level Text Color", 250, -474, 150, function()
+MakeButton("Level Text Color", 250, -514, 150, function()
     local old = CopyColor(Addon.db.badgeTextColor)
     local function changed()
         local r, g, b = ColorPickerFrame:GetColorRGB()
