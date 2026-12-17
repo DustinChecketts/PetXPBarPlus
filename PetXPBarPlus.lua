@@ -90,6 +90,19 @@ local function GetNativePetFrame()
     return _G.PetFrame
 end
 
+-- Name of the active Edit Mode layout, or nil when the client doesn't expose it.
+-- The position is stored per layout so each layout keeps its own spot for the bar.
+local function GetLayoutKey()
+    local manager = _G.EditModeManagerFrame
+    if manager and manager.GetActiveLayoutInfo then
+        local ok, info = pcall(manager.GetActiveLayoutInfo, manager)
+        if ok and type(info) == "table" and type(info.layoutName) == "string" and info.layoutName ~= "" then
+            return info.layoutName
+        end
+    end
+    return nil
+end
+
 -- SavedVariables own the position; the native frame is only a default-placement hint.
 local function SavePosition()
     if not Addon.db then
@@ -103,13 +116,20 @@ local function SavePosition()
     end
 
     local x, y = left - rootLeft, top - rootTop
-    Addon.db.position = {
+    local position = {
         anchor = "UIParent",
         point = "TOPLEFT",
         relativePoint = "TOPLEFT",
         x = x,
         y = y,
     }
+    local layoutKey = GetLayoutKey()
+    if layoutKey then
+        Addon.db.positions = Addon.db.positions or {}
+        Addon.db.positions[layoutKey] = position
+    else
+        Addon.db.position = position
+    end
     f:ClearAllPoints()
     f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x, y)
     f:SetUserPlaced(false)
@@ -121,7 +141,9 @@ local function RestorePosition()
         return
     end
 
-    local position = Addon.db.position
+    -- A layout without its own saved spot starts from the shared position.
+    local layoutKey = GetLayoutKey()
+    local position = (layoutKey and Addon.db.positions and Addon.db.positions[layoutKey]) or Addon.db.position
     local petFrame = GetNativePetFrame()
     f:ClearAllPoints()
     if type(position) == "table" and position.anchor == "UIParent" then
@@ -147,6 +169,10 @@ end
 
 function Addon.ResetPosition()
     if Addon.db then
+        local layoutKey = GetLayoutKey()
+        if layoutKey and Addon.db.positions then
+            Addon.db.positions[layoutKey] = nil
+        end
         Addon.db.position = nil
     end
     RestorePosition()
@@ -441,6 +467,7 @@ local function PrintDiagnostics()
     print("  Pet level: " .. tostring(GetUnitLevel("pet")))
     print("  Level cap: " .. tostring(Compat.GetLevelCap()))
     print("  Forever client: " .. tostring(Compat.isForever))
+    print("  Edit Mode layout: " .. tostring(GetLayoutKey()))
 end
 
 SLASH_PXP1 = "/pxp"
@@ -481,9 +508,16 @@ eventFrame:RegisterEvent("PLAYER_LOGIN")
 eventFrame:RegisterEvent("PLAYER_ALIVE")
 eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 eventFrame:RegisterEvent("UNIT_PET_EXPERIENCE")
+-- Switching Edit Mode layouts moves the bar to that layout's saved spot. The event
+-- is registered through pcall so clients without Edit Mode keep working.
+pcall(eventFrame.RegisterEvent, eventFrame, "EDIT_MODE_LAYOUTS_UPDATED")
 
 eventFrame:SetScript("OnEvent", function(_, event, unit)
-    if
+    if event == "EDIT_MODE_LAYOUTS_UPDATED" then
+        if f:IsShown() then
+            RestorePosition()
+        end
+    elseif
         event == "UNIT_PET"
         or event == "PLAYER_LOGIN"
         or event == "PLAYER_ALIVE"

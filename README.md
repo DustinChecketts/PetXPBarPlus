@@ -11,7 +11,7 @@ Track your pet's experience and level at a glance with a lightweight, fully cust
 - **Customizable XP bar** — Adjust width, height, border thickness, and color. Choose from Forever purple, Classic blue, or your own custom color.
 - **Customizable level badge** — Adjust badge size, background visibility, text size, color, and position.
 - **Smart visibility** — Automatically hide the XP bar when your pet reaches your level and the level badge at max level, or choose to always show either.
-- **Flexible positioning** — Drag the display anywhere on your screen, lock it in place, and retain your settings between sessions.
+- **Flexible positioning** — Drag the display anywhere on your screen, lock it in place, and retain your settings between sessions. The position is remembered per Edit Mode layout.
 - **Easy configuration** — Customize everything through Blizzard's AddOns settings, with quick access to reset position and restore defaults.
 
 ## Compatibility
