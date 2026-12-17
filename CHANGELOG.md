@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Remember the bar position separately for each Edit Mode layout, so switching layouts moves the bar to that layout's spot. Layouts without a saved spot use the existing position, and clients without Edit Mode keep a single position.
+
 ## 1.4.0
 
 - Fix dragged position persistence and anchor the display independently of native unit frames.
